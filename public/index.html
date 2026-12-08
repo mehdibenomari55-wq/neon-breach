@@ -4,355 +4,130 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>NEON BREACH</title>
+<link rel="icon" href="data:,">
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #05060d; font-family: Arial, sans-serif; color: #e8f7ff; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #03050a; font-family: Arial, sans-serif; color: #e8f7ff; }
   canvas { display: block; }
-  #menu, #buy, #end { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(5,6,13,.92); z-index: 10; }
-  #menu.hidden, #buy.hidden, #end.hidden { display: none; }
-  h1 { font-size: 64px; margin: 0; color: #00f0ff; text-shadow: 0 0 20px #00f0ff; letter-spacing: 6px; }
-  h2 { color: #ff2bd6; }
-  input, select, button { font-size: 18px; padding: 10px 16px; margin: 6px; border-radius: 6px; border: 1px solid #00f0ff; background: #0d1020; color: #e8f7ff; }
-  button { cursor: pointer; background: #00f0ff; color: #05060d; font-weight: bold; }
-  button:hover { background: #7ffcff; }
-  .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-  .card { border: 1px solid #00f0ff; padding: 10px 16px; border-radius: 8px; background: #0d1020; cursor: pointer; }
-  .card:hover { background: #142040; }
-  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
-  #hud .top { position: absolute; top: 10px; width: 100%; text-align: center; font-size: 28px; font-weight: bold; }
-  #score .a { color: #00f0ff; } #score .b { color: #ff2bd6; }
-  #bottom { position: absolute; bottom: 14px; left: 14px; font-size: 20px; }
-  #bottom .hp { color: #7fff7f; }
-  #bottom .ammo { color: #ffd34d; margin-left: 20px; }
-  #crosshair { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px; border: 2px solid #00f0ff; border-radius: 50%; }
-  #feed { position: absolute; top: 60px; right: 14px; font-size: 16px; text-align: right; }
-  #flash { position: fixed; inset: 0; background: #fff; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 6; }
-  #msg { position: absolute; top: 40%; width: 100%; text-align: center; font-size: 36px; font-weight: bold; color: #ffd34d; }
-  .hint { font-size: 14px; opacity: .7; }
+  #hud { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); text-align: center; pointer-events: none; }
+  #score { font-size: 28px; font-weight: bold; }
+  #score .a { color: #00e5ff; }
+  #score .b { color: #ff2bd6; }
+  #timer { font-size: 16px; opacity: .8; }
+  #overlay { position: fixed; inset: 0; background: rgba(3,5,10,.85); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+  #overlay.hidden { display: none; }
+  input, button { font-size: 18px; padding: 10px 14px; border-radius: 6px; border: 1px solid #00e5ff; background: #0b1420; color: #e8f7ff; }
+  button { cursor: pointer; }
+  button:disabled { opacity: .4; cursor: default; }
+  #buyBox { position: fixed; inset: 0; background: rgba(3,5,10,.9); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+  #buyBox.show { display: flex; }
+  table { border-collapse: collapse; }
+  th, td { padding: 8px 14px; border-bottom: 1px solid #1a2a3a; text-align: left; }
+  #info { position: fixed; bottom: 10px; left: 10px; font-size: 13px; opacity: .6; }
 </style>
 </head>
 <body>
-
-<canvas id="c"></canvas>
-<div id="flash"></div>
-
 <div id="hud">
-  <div class="top" id="score"><span class="a">0</span> - <span class="b">0</span></div>
-  <div id="phase" style="position:absolute;top:60px;width:100%;text-align:center;font-size:22px"></div>
-  <div id="crosshair"></div>
-  <div id="msg"></div>
-  <div id="feed"></div>
-  <div id="bottom"><span class="hp" id="hp">HP 100</span><span class="ammo" id="ammo">12/12</span><span id="weapon"></span></div>
+  <div id="score"><span class="a">0</span> - <span class="b">0</span></div>
+  <div id="timer"></div>
+</div>
+<div id="info">Clic : tirer · R : recharger · B : achats · Q/E : capacités</div>
+
+<div id="overlay">
+  <h1 style="color:#00e5ff;margin:0">NEON BREACH</h1>
+  <input id="nameInput" placeholder="Entre ton nom" maxlength="16">
+  <button id="playBtn">Jouer</button>
+  <div style="font-size:13px;opacity:.7">Clique dans l'écran pour verrouiller la souris après « Jouer ».</div>
 </div>
 
-<div id="menu">
-  <h1>NEON BREACH</h1>
-  <p>Arène 5v5 en manches : premier à 7 rounds gagne.</p>
-  <input id="name" placeholder="Ton pseudo" maxlength="14">
-  <div class="row"><button id="play">Jouer</button></div>
-  <p class="hint">Clique sur « Jouer » puis clique dans le jeu pour le contrôler.</p>
-  <h2>Touches</h2>
-  <div class="row">
-    <label>Préréglage :
-      <select id="preset">
-        <option value="AZERTY">AZERTY</option>
-        <option value="QWERTY">QWERTY</option>
-        <option value="QWERTZ">QWERTZ</option>
-      </select>
-    </label>
-  </div>
-  <p class="hint">Avant | Arrière | Gauche | Droite | Capacités : Dash (E), Mur (Q), Flash (F) — modifiables via le préréglage.</p>
+<div id="buyBox">
+  <h2 style="color:#ff2bd6;margin:0">Achat</h2>
+  <div>Crédits : <span id="credits">800</span></div>
+  <div id="buyList"></div>
+  <div style="font-size:13px;opacity:.7">Appuie sur B pour fermer. Achats pendant la préparation (12 s).</div>
 </div>
 
-<div id="buy" class="hidden">
-  <h2>Achat</h2>
-  <p id="credits"></p>
-  <div class="row" id="shop"></div>
-  <p class="hint">Les achats se font pendant les 12 secondes de préparation.</p>
-</div>
-
-<div id="end" class="hidden">
-  <h1 id="endTitle"></h1>
-  <button id="again">Rejouer</button>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
-const $ = id => document.getElementById(id);
-
-// ---------- Préréglages clavier ----------
-const PRESETS = {
-  AZERTY: { fwd: 'KeyZ', back: 'KeyS', left: 'KeyQ', right: 'KeyD', dash: 'KeyE', wall: 'KeyA', flash: 'KeyF', reload: 'KeyR', buy: 'KeyB' },
-  QWERTY: { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', dash: 'KeyE', wall: 'KeyQ', flash: 'KeyF', reload: 'KeyR', buy: 'KeyB' },
-  QWERTZ: { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', dash: 'KeyE', wall: 'KeyQ', flash: 'KeyF', reload: 'KeyR', buy: 'KeyB' },
-};
-let KEYS = { ...PRESETS.AZERTY };
-$('preset').onchange = e => KEYS = { ...PRESETS[e.target.value] };
-
-// ---------- Scène Three.js ----------
-const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true });
-renderer.setSize(innerWidth, innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x05060d);
-scene.fog = new THREE.Fog(0x05060d, 20, 70);
-const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 200);
-scene.add(new THREE.HemisphereLight(0x88ccff, 0x111122, 1.2));
-const sun = new THREE.DirectionalLight(0xffffff, 0.6);
-sun.position.set(10, 30, 10);
-scene.add(sun);
-
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x0b0f1f, emissive: 0x001020 }));
-floor.rotation.x = -Math.PI / 2;
-scene.add(floor);
-scene.add(new THREE.GridHelper(60, 30, 0x00f0ff, 0x1a2a4a));
-
-const wallMat = new THREE.MeshStandardMaterial({ color: 0x1a2440, emissive: 0x002233 });
-const edgeMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff, wireframe: true });
-for (const [x, z, hw, hd] of [[0, -30, 30, 0.5], [0, 30, 30, 0.5], [-30, 0, 0.5, 30], [30, 0, 0.5, 30]]) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(hw * 2, 6, hd * 2), wallMat);
-  m.position.set(x, 3, z);
-  scene.add(m);
-}
-
-const OBS_DEF = [
-  [0, 0, 6, 6], [-12, -10, 4, 4], [12, 10, 4, 4], [-12, 10, 4, 4], [12, -10, 4, 4],
-  [0, -18, 8, 2], [0, 18, 8, 2], [-22, 0, 2, 8], [22, 0, 2, 8],
-  [-6, 8, 3, 3], [6, -8, 3, 3], [-6, -8, 3, 3], [6, 8, 3, 3],
+const WEAPONS = [
+  { name: 'Pistolet', price: 0, damage: 25, rate: 300, mag: 12, reserve: 48 },
+  { name: 'Fusil d\'assaut', price: 2700, damage: 30, rate: 600, mag: 30, reserve: 90 },
+  { name: 'Fusil à pompe', price: 1200, damage: 80, rate: 70, mag: 6, reserve: 24 },
+  { name: 'SMG', price: 1250, damage: 22, rate: 900, mag: 30, reserve: 90 }
 ];
-for (const [x, z, w, d] of OBS_DEF) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, 3.5, d), wallMat);
-  m.position.set(x, 1.75, z);
-  scene.add(m);
-  const e = new THREE.Mesh(new THREE.BoxGeometry(w, 3.5, d), edgeMat);
-  e.position.copy(m.position);
-  scene.add(e);
-}
 
-// ---------- État ----------
-let ws = null, myId = null, myTeam = 0;
-let players = new Map();
-let meshes = new Map();
-let myWeapon = 'pistol', myAmmo = 12, myMag = 12, myCredits = 800, myHp = 100, myShield = 0;
-let phase = 'lobby', phaseTimer = 0, roundNo = 0, score = [0, 0];
-let obstacles = [], walletMeshes = new Map(), weapons = {}, abilityCd = {};
-let flashed = 0, dead = false, reloadingUntil = 0;
-const cd = { dash: 0, wall: 0, flash: 0 };
-const keys = {};
-let yaw = 0, pitch = 0, locked = false, lastSend = 0;
+let credits = 800;
+let owned = [0];
+let current = 0;
+let score = [0, 0];
+let ammo = WEAPONS[0].mag;
+let reserve = WEAPONS[0].reserve;
+let buyOpen = false;
+
+const $ = id => document.getElementById(id);
 
 function renderHud() {
   $('score').innerHTML = `<span class="a">${score[0]}</span> - <span class="b">${score[1]}</span>`;
-  $('phase').textContent = phase === 'buy' ? `Préparation — ${phaseTimer}s`
-    : phase === 'live' ? `Manche ${roundNo} — ${phaseTimer}s`
-    : phase === 'end' ? 'Fin de manche'
-    : 'En attente de joueurs...';
-  $('hp').textContent = 'HP ' + (dead ? 0 : myHp) + (myShield ? '  +' + myShield : '');
-  $('ammo').textContent = myAmmo + '/' + myMag;
-  $('weapon').textContent = weapons[myWeapon] ? weapons[myWeapon].name : '';
-  $('credits').textContent = 'Crédits : ' + myCredits;
-  $('flash').style.opacity = flashed > Date.now() ? 1 : 0;
+  $('credits').textContent = credits;
 }
 
-// ---------- Réseau ----------
-function connect() {
-  const proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
-  ws = new WebSocket(proto + location.host);
-  ws.onmessage = e => handle(JSON.parse(e.data));
-  ws.onclose = () => setTimeout(connect, 1500);
-}
-function send(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
-
-function makeAvatar(p) {
-  const g = new THREE.Group();
-  const col = p.team === 0 ? 0x00f0ff : 0xff2bd6;
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.4, 0.9, 4, 8), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .4 }));
-  body.position.y = 0.9;
-  g.add(body);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), new THREE.MeshBasicMaterial({ color: col }));
-  head.position.y = 1.9;
-  g.add(head);
-  scene.add(g);
-  return g;
-}
-
-function handle(m) {
-  switch (m.type) {
-    case 'init':
-      myId = m.id; myTeam = m.team; weapons = m.weapons; abilityCd = m.abilityCd;
-      obstacles = m.obstacles;
-      phase = m.phase; phaseTimer = m.timer; roundNo = m.round; score = m.score;
-      break;
-    case 'full':
-      players = new Map(m.players.map(p => [p.id, p]));
-      myWeapon = m.weapon; myAmmo = m.ammo; myMag = m.mag; myCredits = m.credits;
-      for (const p of m.players) if (!meshes.has(p.id)) meshes.set(p.id, makeAvatar(p));
-      break;
-    case 'join':
-      players.set(m.player.id, m.player);
-      if (!meshes.has(m.player.id)) meshes.set(m.player.id, makeAvatar(m.player));
-      break;
-    case 'leave':
-      players.delete(m.id);
-      if (meshes.has(m.id)) { scene.remove(meshes.get(m.id)); meshes.delete(m.id); }
-      break;
-    case 'rename':
-      if (players.has(m.id)) players.get(m.id).name = m.name;
-      break;
-    case 'state':
-      for (const s of m.players) {
-        const p = players.get(s.id);
-        if (p) Object.assign(p, s);
-        const g = meshes.get(s.id);
-        if (g && s.id !== myId) { g.position.set(s.x, 0, s.z); g.rotation.y = s.ry; g.visible = s.alive; }
-      }
-      break;
-    case 'phase':
-      phase = m.phase; phaseTimer = m.timer; roundNo = m.round; score = m.score;
-      if (phase === 'buy') { dead = false; $('buy').classList.remove('hidden'); }
-      else $('buy').classList.add('hidden');
-      if (phase === 'live') { $('msg').textContent = ''; }
-      break;
-    case 'tick': phaseTimer = m.timer; break;
-    case 'roundEnd':
-      score = m.score;
-      $('msg').textContent = m.winner === null ? 'Égalité' : (m.winner === myTeam ? 'Manche gagnée' : 'Manche perdue');
-      setTimeout(() => $('msg').textContent = '', 2500);
-      if (m.over) { $('endTitle').textContent = m.winner === myTeam ? 'VICTOIRE' : 'DÉFAITE'; $('end').classList.remove('hidden'); }
-      break;
-    case 'bought':
-      myCredits = m.credits; myWeapon = m.weapon; myAmmo = m.ammo; myMag = m.mag; myShield = m.shield ? 50 : 0;
-      break;
-    case 'ammo': myAmmo = m.ammo; myMag = m.mag; break;
-    case 'reloading': reloadingUntil = Date.now() + m.ms; break;
-    case 'hit': myHp = m.hp; myShield = m.shield; break;
-    case 'hitmark': $('msg').textContent = m.head ? 'HEADSHOT' : ''; setTimeout(() => $('msg').textContent = '', 400); break;
-    case 'kill': addFeed(`${m.killerName} ➜ ${m.victimName}${m.head ? ' (tête)' : ''}`); break;
-    case 'teleport': camera.position.x = m.x; camera.position.z = m.z; break;
-    case 'cd': cd[m.name] = Date.now() + m.ms; break;
-    case 'flashed': flashed = Date.now() + m.ms; break;
-    case 'flashFx': break;
-    case 'walls':
-      for (const w of walletMeshes.values()) scene.remove(w);
-      walletMeshes.clear();
-      for (const w of m.walls) {
-        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w.hw * 2, 3, w.hd * 2), new THREE.MeshBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: .4 }));
-        mesh.position.set(w.x, 1.5, w.z);
-        scene.add(mesh);
-        walletMeshes.set(w.id, mesh);
-      }
-      break;
-    case 'shot': drawTracer(m.o, m.d, m.len); break;
-    case 'kill': break;
-  }
-}
-
-function addFeed(text) {
-  const d = document.createElement('div');
-  d.textContent = text;
-  $('feed').appendChild(d);
-  setTimeout(() => d.remove(), 4000);
-}
-
-function drawTracer(o, d, len) {
-  const pts = [new THREE.Vector3(o.x, o.y, o.z), new THREE.Vector3(o.x + d.x * len, o.y + d.y * len, o.z + d.z * len)];
-  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xffd34d }));
-  scene.add(line);
-  setTimeout(() => scene.remove(line), 60);
-}
-
-// ---------- Boutique ----------
 function renderBuy() {
-  const shop = $('shop');
-  shop.innerHTML = '';
-  const items = [
-    ['rifle', `Fusil d'assaut (${weapons.rifle ? weapons.rifle.cost : 2900})`],
-    ['sniper', `Sniper (${weapons.sniper ? weapons.sniper.cost : 4700})`],
-    ['shield', 'Bouclier (1000)'],
-  ];
-  for (const [id, label] of items) {
-    const b = document.createElement('div');
-    b.className = 'card';
-    b.textContent = label;
-    b.onclick = () => send({ type: 'buy', item: id });
-    shop.appendChild(b);
-  }
+  const list = $('buyList');
+  list.innerHTML = '';
+  const table = document.createElement('table');
+  table.innerHTML = '<tr><th>Arme</th><th>Prix</th><th></th></tr>';
+  WEAPONS.forEach((w, i) => {
+    const tr = document.createElement('tr');
+    const isOwned = owned.includes(i);
+    const canBuy = !isOwned && credits >= w.price;
+    tr.innerHTML = `<td>${i + 1}. ${w.name}</td><td>${w.price}</td><td></td>`;
+    const btn = document.createElement('button');
+    btn.textContent = isOwned ? 'Possédée' : 'Acheter';
+    btn.disabled = !canBuy && !isOwned;
+    btn.onclick = () => buyWeapon(i);
+    tr.lastChild.appendChild(btn);
+    table.appendChild(tr);
+  });
+  list.appendChild(table);
+  $('credits').textContent = credits;
 }
 
-// ---------- Entrée ----------
-$('play').onclick = () => {
-  const name = $('name').value.trim();
-  $('menu').classList.add('hidden');
-  if (!ws) connect();
-  if (name) setTimeout(() => send({ type: 'name', name }), 300);
-  document.body.requestPointerLock();
-};
-$('again').onclick = () => { $('end').classList.add('hidden'); };
+function buyWeapon(i) {
+  const w = WEAPONS[i];
+  if (owned.includes(i) || credits < w.price) return;
+  credits -= w.price;
+  owned.push(i);
+  current = i;
+  ammo = w.mag;
+  reserve = w.reserve;
+  renderBuy();
+  renderHud();
+}
 
-document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === document.body || document.pointerLockElement === $('c'); });
-document.addEventListener('mousemove', e => {
-  if (!locked) return;
-  yaw -= e.movementX * 0.002;
-  pitch = Math.max(-1.4, Math.min(1.4, pitch - e.movementY * 0.002));
-});
-document.addEventListener('mousedown', () => { if (locked && phase === 'live') shoot(); });
+function toggleBuy() {
+  buyOpen = !buyOpen;
+  $('buyBox').classList.toggle('show', buyOpen);
+  if (buyOpen) renderBuy();
+}
 
 document.addEventListener('keydown', e => {
-  keys[e.code] = true;
-  if (e.code === KEYS.buy) { if (phase === 'buy') renderBuy(); $('buy').classList.toggle('hidden'); }
-  if (e.code === KEYS.reload) send({ type: 'reload' });
-  if (e.code === KEYS.dash) useAbility('dash');
-  if (e.code === KEYS.wall) useAbility('wall');
-  if (e.code === KEYS.flash) useAbility('flash');
+  if (e.key === 'b' || e.key === 'B') toggleBuy();
+  if (e.key >= '1' && e.key <= '4' && buyOpen) buyWeapon(Number(e.key) - 1);
+  if (e.key === 'r' || e.key === 'R') {
+    const w = WEAPONS[current];
+    const need = w.mag - ammo;
+    const take = Math.min(need, reserve);
+    ammo += take;
+    reserve -= take;
+  }
 });
-document.addEventListener('keyup', e => keys[e.code] = false);
 
-function useAbility(name) {
-  if (phase !== 'live') return;
-  const dir = { x: -Math.sin(yaw), y: 0, z: -Math.cos(yaw) };
-  send({ type: 'ability', name, dir });
-}
-
-function shoot() {
-  const d = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ'));
-  send({ type: 'shoot', dir: { x: d.x, y: d.y, z: d.z } });
-}
-
-// ---------- Boucle ----------
-const clock = new THREE.Clock();
-let camX = 0, camZ = 0;
-function loop() {
-  requestAnimationFrame(loop);
-  const dt = Math.min(clock.getDelta(), 0.05);
-  if (locked && phase !== 'buy' && phase !== 'end' && !dead) {
-    let mx = 0, mz = 0;
-    if (keys[KEYS.fwd]) mz -= 1;
-    if (keys[KEYS.back]) mz += 1;
-    if (keys[KEYS.left]) mx -= 1;
-    if (keys[KEYS.right]) mx += 1;
-    const speed = 6;
-    const sin = Math.sin(yaw), cos = Math.cos(yaw);
-    camX += (mx * cos + mz * sin) * speed * dt;
-    camZ += (-mx * sin + mz * cos) * speed * dt;
-    camX = Math.max(-29, Math.min(29, camX));
-    camZ = Math.max(-29, Math.min(29, camZ));
-  }
-  camera.position.set(camX, 1.6, camZ);
-  camera.rotation.set(pitch, yaw, 0, 'YXZ');
-  if (Date.now() - lastSend > 50 && ws && ws.readyState === 1) {
-    lastSend = Date.now();
-    const d = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(0, yaw, 0, 'YXZ'));
-    send({ type: 'move', x: camX, z: camZ, ry: yaw });
-  }
+$('playBtn').onclick = () => {
+  $('overlay').classList.add('hidden');
   renderHud();
-  renderer.render(scene, camera);
-}
-loop();
+  renderBuy();
+};
 
-addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
-});
+renderHud();
+renderBuy();
 </script>
 </body>
 </html>
