@@ -2,492 +2,357 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>NEON BREACH</title>
-<link rel="icon" href="data:,">
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #05060f; font-family: Arial, sans-serif; color: #fff; user-select: none; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #05060d; font-family: Arial, sans-serif; color: #e8f7ff; }
   canvas { display: block; }
-  #hud { position: fixed; inset: 0; pointer-events: none; }
-  #cross { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid #0ff; border-radius: 50%; box-shadow: 0 0 8px #0ff; }
-  #cross.hit { border-color: #fff; box-shadow: 0 0 14px #fff; }
-  #cross.head { border-color: #f33; box-shadow: 0 0 14px #f33; }
-  #bars { position: absolute; left: 24px; bottom: 56px; }
-  #hp { font-size: 40px; text-shadow: 0 0 8px #0ff; }
-  #sh { font-size: 18px; color: #8cf; }
-  #ammo { position: absolute; right: 24px; bottom: 56px; font-size: 36px; text-align: right; text-shadow: 0 0 8px #f0f; }
-  #wname { font-size: 16px; color: #ccc; }
-  #cds { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); display: flex; gap: 10px; }
-  .cd { width: 70px; padding: 6px 0; text-align: center; border: 1px solid #0ff8; border-radius: 6px; background: #0008; font-size: 13px; }
-  .cd.off { opacity: .4; }
-  #top { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); text-align: center; text-shadow: 0 0 8px #000; }
-  #score { font-size: 30px; font-weight: bold; }
-  #score .t0 { color: #0af; } #score .t1 { color: #f26; }
-  #timer { font-size: 22px; }
-  #phase { font-size: 14px; color: #0ff; letter-spacing: 3px; }
-  #feed { position: absolute; right: 20px; top: 20px; text-align: right; font-size: 16px; text-shadow: 0 0 4px #000; }
-  #credits { position: absolute; left: 24px; top: 20px; font-size: 18px; color: #fd0; }
-  #banner { position: absolute; top: 28%; width: 100%; text-align: center; font-size: 46px; font-weight: bold; text-shadow: 0 0 20px #0ff; }
-  #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
-  #dead { position: absolute; top: 55%; width: 100%; text-align: center; font-size: 22px; color: #f66; }
-  .panel { position: fixed; inset: 0; background: rgba(5,6,15,.92); display: none; flex-direction: column; align-items: center; justify-content: center; }
-  .panel.show { display: flex; }
-  #menu { cursor: pointer; }
-  #menu h1 { font-size: 64px; margin: 0; color: #0ff; text-shadow: 0 0 20px #0ff, 0 0 40px #f0f; letter-spacing: 6px; }
-  #menu p { color: #aaa; margin: 6px; }
-  input.name { padding: 8px; font-size: 18px; background: #111; color: #0ff; border: 1px solid #0ff; border-radius: 6px; text-align: center; user-select: text; }
-  button { background: #112; color: #0ff; border: 1px solid #0ff; padding: 10px 18px; margin: 5px; border-radius: 6px; cursor: pointer; font-size: 15px; }
-  button:hover { background: #0ff3; }
-  button:disabled { opacity: .35; cursor: default; }
-  #buy .items { display: flex; gap: 14px; margin-top: 16px; }
-  #buy .item { border: 1px solid #0ff8; padding: 14px; border-radius: 8px; width: 170px; text-align: center; }
-  #keys .row { display: flex; justify-content: space-between; width: 320px; margin: 3px 0; }
-  #keys .row button { padding: 4px 12px; margin: 0; min-width: 90px; }
-  #board table { border-collapse: collapse; min-width: 480px; }
-  #board td, #board th { padding: 6px 14px; text-align: left; border-bottom: 1px solid #fff2; }
-  .c0 { color: #0af; } .c1 { color: #f26; }
-  #err { position: fixed; left: 8px; bottom: 8px; color: #f66; font-size: 13px; max-width: 60%; z-index: 99; }
+  #menu, #buy, #end { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(5,6,13,.92); z-index: 10; }
+  #menu.hidden, #buy.hidden, #end.hidden { display: none; }
+  h1 { font-size: 64px; margin: 0; color: #00f0ff; text-shadow: 0 0 20px #00f0ff; letter-spacing: 6px; }
+  h2 { color: #ff2bd6; }
+  input, select, button { font-size: 18px; padding: 10px 16px; margin: 6px; border-radius: 6px; border: 1px solid #00f0ff; background: #0d1020; color: #e8f7ff; }
+  button { cursor: pointer; background: #00f0ff; color: #05060d; font-weight: bold; }
+  button:hover { background: #7ffcff; }
+  .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .card { border: 1px solid #00f0ff; padding: 10px 16px; border-radius: 8px; background: #0d1020; cursor: pointer; }
+  .card:hover { background: #142040; }
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+  #hud .top { position: absolute; top: 10px; width: 100%; text-align: center; font-size: 28px; font-weight: bold; }
+  #score .a { color: #00f0ff; } #score .b { color: #ff2bd6; }
+  #bottom { position: absolute; bottom: 14px; left: 14px; font-size: 20px; }
+  #bottom .hp { color: #7fff7f; }
+  #bottom .ammo { color: #ffd34d; margin-left: 20px; }
+  #crosshair { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px; border: 2px solid #00f0ff; border-radius: 50%; }
+  #feed { position: absolute; top: 60px; right: 14px; font-size: 16px; text-align: right; }
+  #flash { position: fixed; inset: 0; background: #fff; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 6; }
+  #msg { position: absolute; top: 40%; width: 100%; text-align: center; font-size: 36px; font-weight: bold; color: #ffd34d; }
+  .hint { font-size: 14px; opacity: .7; }
 </style>
 </head>
 <body>
-<div id="hud">
-  <div id="cross"></div>
-  <div id="top"><div id="phase">EN ATTENTE</div><div id="score"><span class="t0">0</span> - <span class="t1">0</span></div><div id="timer"></div></div>
-  <div id="credits"></div>
-  <div id="bars"><div id="hp">100</div><div id="sh"></div></div>
-  <div id="ammo"><div id="wname"></div><div id="am">--</div></div>
-  <div id="cds"></div>
-  <div id="feed"></div>
-  <div id="banner"></div>
-  <div id="dead"></div>
-</div>
+
+<canvas id="c"></canvas>
 <div id="flash"></div>
-<div id="err"></div>
 
-<div id="menu" class="panel show">
+<div id="hud">
+  <div class="top" id="score"><span class="a">0</span> - <span class="b">0</span></div>
+  <div id="phase" style="position:absolute;top:60px;width:100%;text-align:center;font-size:22px"></div>
+  <div id="crosshair"></div>
+  <div id="msg"></div>
+  <div id="feed"></div>
+  <div id="bottom"><span class="hp" id="hp">HP 100</span><span class="ammo" id="ammo">12/12</span><span id="weapon"></span></div>
+</div>
+
+<div id="menu">
   <h1>NEON BREACH</h1>
-  <p>Arène 5v5 &middot; premier à 7 manches</p>
-  <p><input class="name" id="nameIn" maxlength="14" placeholder="Ton pseudo"></p>
-  <p id="playBtn" style="margin-top:14px;color:#0ff;font-size:22px">&#9654; Clique ici pour jouer</p>
-  <p id="connState" style="color:#fd0">Connexion au serveur...</p>
-  <p>B : acheter &nbsp;|&nbsp; Tab : scores &nbsp;|&nbsp; Échap : options / touches</p>
-</div>
-
-<div id="buy" class="panel">
-  <h2>PHASE D'ACHAT</h2>
-  <div id="buyCredits" style="color:#fd0;font-size:22px"></div>
-  <div class="items" id="buyItems"></div>
-  <p style="color:#aaa">Appuie sur B pour fermer</p>
-</div>
-
-<div id="board" class="panel"><h2>SCORES</h2><table id="boardT"></table></div>
-
-<div id="keys" class="panel">
-  <h2>OPTIONS : TOUCHES</h2>
-  <div>
-    <button data-preset="qwertz">QWERTZ</button><button data-preset="azerty">AZERTY</button><button data-preset="qwerty">QWERTY</button>
+  <p>Arène 5v5 en manches : premier à 7 rounds gagne.</p>
+  <input id="name" placeholder="Ton pseudo" maxlength="14">
+  <div class="row"><button id="play">Jouer</button></div>
+  <p class="hint">Clique sur « Jouer » puis clique dans le jeu pour le contrôler.</p>
+  <h2>Touches</h2>
+  <div class="row">
+    <label>Préréglage :
+      <select id="preset">
+        <option value="AZERTY">AZERTY</option>
+        <option value="QWERTY">QWERTY</option>
+        <option value="QWERTZ">QWERTZ</option>
+      </select>
+    </label>
   </div>
-  <div id="keyRows" style="margin:14px 0"></div>
-  <p id="keyMsg" style="color:#fd0;min-height:20px"></p>
-  <button id="keysClose">Reprendre la partie</button>
+  <p class="hint">Avant | Arrière | Gauche | Droite | Capacités : Dash (E), Mur (Q), Flash (F) — modifiables via le préréglage.</p>
 </div>
 
-<script type="importmap">
-{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
-</script>
-<script type="module">
-import * as THREE from 'three';
+<div id="buy" class="hidden">
+  <h2>Achat</h2>
+  <p id="credits"></p>
+  <div class="row" id="shop"></div>
+  <p class="hint">Les achats se font pendant les 12 secondes de préparation.</p>
+</div>
 
-const $ = (id) => document.getElementById(id);
-window.addEventListener('error', (e) => { $('err').textContent = 'Erreur : ' + e.message; });
+<div id="end" class="hidden">
+  <h1 id="endTitle"></h1>
+  <button id="again">Rejouer</button>
+</div>
 
-// ================= Touches =================
-const ACTIONS = [
-  ['forward', 'Avancer'], ['left', 'Gauche'], ['back', 'Arrière'], ['right', 'Droite'],
-  ['sprint', 'Sprint'], ['reload', 'Recharger'], ['dash', 'Dash'], ['wall', "Mur d'énergie"],
-  ['flash', 'Grenade flash'], ['buy', "Menu d'achat"], ['board', 'Scoreboard'],
-];
-// Les touches sont lues par POSITION physique (event.code). KeyW = touche en haut à gauche des lettres.
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+
+// ---------- Préréglages clavier ----------
 const PRESETS = {
-  qwertz: { forward: 'KeyW', left: 'KeyA', back: 'KeyS', right: 'KeyD', sprint: 'ShiftLeft', reload: 'KeyR', dash: 'KeyE', wall: 'KeyC', flash: 'KeyF', buy: 'KeyB', board: 'Tab' },
-  qwerty: { forward: 'KeyW', left: 'KeyA', back: 'KeyS', right: 'KeyD', sprint: 'ShiftLeft', reload: 'KeyR', dash: 'KeyE', wall: 'KeyC', flash: 'KeyF', buy: 'KeyB', board: 'Tab' },
-  azerty: { forward: 'KeyW', left: 'KeyA', back: 'KeyS', right: 'KeyD', sprint: 'ShiftLeft', reload: 'KeyR', dash: 'KeyE', wall: 'KeyC', flash: 'KeyF', buy: 'KeyB', board: 'Tab' },
+  AZERTY: { fwd: 'KeyZ', back: 'KeyS', left: 'KeyQ', right: 'KeyD', dash: 'KeyE', wall: 'KeyA', flash: 'KeyF', reload: 'KeyR', buy: 'KeyB' },
+  QWERTY: { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', dash: 'KeyE', wall: 'KeyQ', flash: 'KeyF', reload: 'KeyR', buy: 'KeyB' },
+  QWERTZ: { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', dash: 'KeyE', wall: 'KeyQ', flash: 'KeyF', reload: 'KeyR', buy: 'KeyB' },
 };
-// Étiquettes affichées selon la disposition du clavier
-const LABELS = {
-  azerty: { KeyW: 'Z', KeyA: 'Q', KeyQ: 'A', KeyZ: 'W', KeyM: ',' },
-  qwertz: { KeyY: 'Z', KeyZ: 'Y' },
-  qwerty: {},
-};
-let layout = localStorage.getItem('nb_layout') || 'qwertz';
-let binds = JSON.parse(localStorage.getItem('nb_binds') || 'null') || { ...PRESETS[layout] };
-for (const [k] of ACTIONS) if (!binds[k]) binds[k] = PRESETS[layout][k];
-function labelOf(code) {
-  const l = LABELS[layout] || {};
-  if (l[code]) return l[code];
-  return String(code).replace('Key', '').replace('Digit', '').replace('ShiftLeft', 'Maj').replace('ShiftRight', 'Maj D').replace('Space', 'Espace');
-}
-function saveBinds() { localStorage.setItem('nb_binds', JSON.stringify(binds)); localStorage.setItem('nb_layout', layout); }
+let KEYS = { ...PRESETS.AZERTY };
+$('preset').onchange = e => KEYS = { ...PRESETS[e.target.value] };
 
-// ================= Scène =================
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0a0620);
-scene.fog = new THREE.Fog(0x0a0620, 15, 90);
-const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 200);
-camera.rotation.order = 'YXZ';
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+// ---------- Scène Three.js ----------
+const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true });
 renderer.setSize(innerWidth, innerHeight);
-document.body.appendChild(renderer.domElement);
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
-
-scene.add(new THREE.AmbientLight(0x8888cc, 1.4));
-const sun = new THREE.DirectionalLight(0xffffff, 1.1);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x05060d);
+scene.fog = new THREE.Fog(0x05060d, 20, 70);
+const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 200);
+scene.add(new THREE.HemisphereLight(0x88ccff, 0x111122, 1.2));
+const sun = new THREE.DirectionalLight(0xffffff, 0.6);
 sun.position.set(10, 30, 10);
 scene.add(sun);
 
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x10132b }));
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x0b0f1f, emissive: 0x001020 }));
 floor.rotation.x = -Math.PI / 2;
 scene.add(floor);
-scene.add(new THREE.GridHelper(60, 30, 0x00ffff, 0x2a2a77));
+scene.add(new THREE.GridHelper(60, 30, 0x00f0ff, 0x1a2a4a));
 
-const arenaMat = new THREE.MeshStandardMaterial({ color: 0x1a1450, emissive: 0x330066, emissiveIntensity: 0.6 });
-for (const [x, z, w, d] of [[0, -30, 60, 0.4], [0, 30, 60, 0.4], [-30, 0, 0.4, 60], [30, 0, 0.4, 60]]) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, 6, d), arenaMat);
-  m.position.set(x, 3, z); scene.add(m);
-}
-for (const [x, z, w, d] of [[0, -30, 60, 0.5], [0, 30, 60, 0.5], [-30, 0, 0.5, 60], [30, 0, 0.5, 60]]) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.15, d), new THREE.MeshBasicMaterial({ color: 0x00ffff }));
-  m.position.set(x, 6, z); scene.add(m);
-}
-for (const [x, c] of [[-27.5, 0x0099ff], [27.5, 0xff2266]]) {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(5, 60), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.18 }));
-  m.rotation.x = -Math.PI / 2; m.position.set(x, 0.02, 0); scene.add(m);
+const wallMat = new THREE.MeshStandardMaterial({ color: 0x1a2440, emissive: 0x002233 });
+const edgeMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff, wireframe: true });
+for (const [x, z, hw, hd] of [[0, -30, 30, 0.5], [0, 30, 30, 0.5], [-30, 0, 0.5, 30], [30, 0, 0.5, 30]]) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(hw * 2, 6, hd * 2), wallMat);
+  m.position.set(x, 3, z);
+  scene.add(m);
 }
 
-// ================= Etat =================
-let myId = null, myTeam = 0, hp = 100, shield = 0, alive = true;
-let phase = 'lobby', timer = 0, score = [0, 0], round = 0, winScore = 7;
-let credits = 0, weapon = 'pistol', ammo = 0, mag = 0, WEAPONS = {}, ABILITY_CD = {};
-let shieldBought = false, reloadingUntil = 0, flashedUntil = 0;
-let yaw = 0, pitch = 0;
-let locked = false, connected = false, inited = false;
-const myStats = { kills: 0, deaths: 0 };
-const others = new Map();
-const cdUntil = { dash: 0, wall: 0, flash: 0 };
-const COLORS = [0x00aaff, 0xff2a6d];
-const wallMeshes = new Map();
-const obstacles = [];
+const OBS_DEF = [
+  [0, 0, 6, 6], [-12, -10, 4, 4], [12, 10, 4, 4], [-12, 10, 4, 4], [12, -10, 4, 4],
+  [0, -18, 8, 2], [0, 18, 8, 2], [-22, 0, 2, 8], [22, 0, 2, 8],
+  [-6, 8, 3, 3], [6, -8, 3, 3], [-6, -8, 3, 3], [6, 8, 3, 3],
+];
+for (const [x, z, w, d] of OBS_DEF) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, 3.5, d), wallMat);
+  m.position.set(x, 1.75, z);
+  scene.add(m);
+  const e = new THREE.Mesh(new THREE.BoxGeometry(w, 3.5, d), edgeMat);
+  e.position.copy(m.position);
+  scene.add(e);
+}
+
+// ---------- État ----------
+let ws = null, myId = null, myTeam = 0;
+let players = new Map();
+let meshes = new Map();
+let myWeapon = 'pistol', myAmmo = 12, myMag = 12, myCredits = 800, myHp = 100, myShield = 0;
+let phase = 'lobby', phaseTimer = 0, roundNo = 0, score = [0, 0];
+let obstacles = [], walletMeshes = new Map(), weapons = {}, abilityCd = {};
+let flashed = 0, dead = false, reloadingUntil = 0;
+const cd = { dash: 0, wall: 0, flash: 0 };
 const keys = {};
+let yaw = 0, pitch = 0, locked = false, lastSend = 0;
 
-const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
-const send = (o) => { if (ws.readyState === 1) ws.send(JSON.stringify(o)); };
+function renderHud() {
+  $('score').innerHTML = `<span class="a">${score[0]}</span> - <span class="b">${score[1]}</span>`;
+  $('phase').textContent = phase === 'buy' ? `Préparation — ${phaseTimer}s`
+    : phase === 'live' ? `Manche ${roundNo} — ${phaseTimer}s`
+    : phase === 'end' ? 'Fin de manche'
+    : 'En attente de joueurs...';
+  $('hp').textContent = 'HP ' + (dead ? 0 : myHp) + (myShield ? '  +' + myShield : '');
+  $('ammo').textContent = myAmmo + '/' + myMag;
+  $('weapon').textContent = weapons[myWeapon] ? weapons[myWeapon].name : '';
+  $('credits').textContent = 'Crédits : ' + myCredits;
+  $('flash').style.opacity = flashed > Date.now() ? 1 : 0;
+}
 
-function makeBody(team) {
+// ---------- Réseau ----------
+function connect() {
+  const proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
+  ws = new WebSocket(proto + location.host);
+  ws.onmessage = e => handle(JSON.parse(e.data));
+  ws.onclose = () => setTimeout(connect, 1500);
+}
+function send(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
+
+function makeAvatar(p) {
   const g = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.4, 1.0, 4, 8),
-    new THREE.MeshStandardMaterial({ color: COLORS[team], emissive: COLORS[team], emissiveIntensity: 0.5 }));
-  body.position.y = -0.2;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12),
-    new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: COLORS[team], emissiveIntensity: 0.4 }));
-  head.position.y = 0.75;
-  g.add(body, head); scene.add(g);
+  const col = p.team === 0 ? 0x00f0ff : 0xff2bd6;
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.4, 0.9, 4, 8), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .4 }));
+  body.position.y = 0.9;
+  g.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), new THREE.MeshBasicMaterial({ color: col }));
+  head.position.y = 1.9;
+  g.add(head);
+  scene.add(g);
   return g;
 }
-function log(t, color) {
+
+function handle(m) {
+  switch (m.type) {
+    case 'init':
+      myId = m.id; myTeam = m.team; weapons = m.weapons; abilityCd = m.abilityCd;
+      obstacles = m.obstacles;
+      phase = m.phase; phaseTimer = m.timer; roundNo = m.round; score = m.score;
+      break;
+    case 'full':
+      players = new Map(m.players.map(p => [p.id, p]));
+      myWeapon = m.weapon; myAmmo = m.ammo; myMag = m.mag; myCredits = m.credits;
+      for (const p of m.players) if (!meshes.has(p.id)) meshes.set(p.id, makeAvatar(p));
+      break;
+    case 'join':
+      players.set(m.player.id, m.player);
+      if (!meshes.has(m.player.id)) meshes.set(m.player.id, makeAvatar(m.player));
+      break;
+    case 'leave':
+      players.delete(m.id);
+      if (meshes.has(m.id)) { scene.remove(meshes.get(m.id)); meshes.delete(m.id); }
+      break;
+    case 'rename':
+      if (players.has(m.id)) players.get(m.id).name = m.name;
+      break;
+    case 'state':
+      for (const s of m.players) {
+        const p = players.get(s.id);
+        if (p) Object.assign(p, s);
+        const g = meshes.get(s.id);
+        if (g && s.id !== myId) { g.position.set(s.x, 0, s.z); g.rotation.y = s.ry; g.visible = s.alive; }
+      }
+      break;
+    case 'phase':
+      phase = m.phase; phaseTimer = m.timer; roundNo = m.round; score = m.score;
+      if (phase === 'buy') { dead = false; $('buy').classList.remove('hidden'); }
+      else $('buy').classList.add('hidden');
+      if (phase === 'live') { $('msg').textContent = ''; }
+      break;
+    case 'tick': phaseTimer = m.timer; break;
+    case 'roundEnd':
+      score = m.score;
+      $('msg').textContent = m.winner === null ? 'Égalité' : (m.winner === myTeam ? 'Manche gagnée' : 'Manche perdue');
+      setTimeout(() => $('msg').textContent = '', 2500);
+      if (m.over) { $('endTitle').textContent = m.winner === myTeam ? 'VICTOIRE' : 'DÉFAITE'; $('end').classList.remove('hidden'); }
+      break;
+    case 'bought':
+      myCredits = m.credits; myWeapon = m.weapon; myAmmo = m.ammo; myMag = m.mag; myShield = m.shield ? 50 : 0;
+      break;
+    case 'ammo': myAmmo = m.ammo; myMag = m.mag; break;
+    case 'reloading': reloadingUntil = Date.now() + m.ms; break;
+    case 'hit': myHp = m.hp; myShield = m.shield; break;
+    case 'hitmark': $('msg').textContent = m.head ? 'HEADSHOT' : ''; setTimeout(() => $('msg').textContent = '', 400); break;
+    case 'kill': addFeed(`${m.killerName} ➜ ${m.victimName}${m.head ? ' (tête)' : ''}`); break;
+    case 'teleport': camera.position.x = m.x; camera.position.z = m.z; break;
+    case 'cd': cd[m.name] = Date.now() + m.ms; break;
+    case 'flashed': flashed = Date.now() + m.ms; break;
+    case 'flashFx': break;
+    case 'walls':
+      for (const w of walletMeshes.values()) scene.remove(w);
+      walletMeshes.clear();
+      for (const w of m.walls) {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w.hw * 2, 3, w.hd * 2), new THREE.MeshBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: .4 }));
+        mesh.position.set(w.x, 1.5, w.z);
+        scene.add(mesh);
+        walletMeshes.set(w.id, mesh);
+      }
+      break;
+    case 'shot': drawTracer(m.o, m.d, m.len); break;
+    case 'kill': break;
+  }
+}
+
+function addFeed(text) {
   const d = document.createElement('div');
-  d.textContent = t; if (color) d.style.color = color;
+  d.textContent = text;
   $('feed').appendChild(d);
-  setTimeout(() => d.remove(), 4500);
-}
-function banner(t, ms = 2500) {
-  $('banner').textContent = t;
-  setTimeout(() => { if ($('banner').textContent === t) $('banner').textContent = ''; }, ms);
-}
-function crossFlash(cls) {
-  const c = $('cross'); c.className = cls;
-  setTimeout(() => { c.className = ''; }, 120);
+  setTimeout(() => d.remove(), 4000);
 }
 
-// ================= HUD =================
-function renderHud() {
-  const sc = Array.isArray(score) ? score : [0, 0];
-  $('hp').textContent = Math.max(0, Math.round(hp));
-  $('sh').textContent = shield > 0 ? 'Bouclier ' + Math.round(shield) : '';
-  $('credits').textContent = '¤ ' + credits;
-  $('score').innerHTML = `<span class="t0">${sc[0]}</span> - <span class="t1">${sc[1]}</span>`;
-  const names = { lobby: 'EN ATTENTE DE JOUEURS (1 par équipe min.)', buy: "PHASE D'ACHAT", live: 'MANCHE ' + round, end: 'FIN DE MANCHE' };
-  $('phase').textContent = names[phase] || '';
-  $('timer').textContent = phase === 'lobby' ? '' : timer;
-  const w = WEAPONS[weapon];
-  $('wname').textContent = w ? w.name : '';
-  $('am').textContent = w ? ammo + ' / ' + mag : '--';
-  $('dead').textContent = (!alive && phase === 'live') ? 'Éliminé : attends la fin de la manche' : '';
+function drawTracer(o, d, len) {
+  const pts = [new THREE.Vector3(o.x, o.y, o.z), new THREE.Vector3(o.x + d.x * len, o.y + d.y * len, o.z + d.z * len)];
+  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xffd34d }));
+  scene.add(line);
+  setTimeout(() => scene.remove(line), 60);
 }
-function renderCds() {
-  const now = Date.now();
-  $('cds').innerHTML = ['dash', 'wall', 'flash'].map((n) => {
-    const left = Math.max(0, cdUntil[n] - now);
-    const nm = { dash: 'Dash', wall: 'Mur', flash: 'Flash' }[n];
-    return `<div class="cd ${left > 0 ? 'off' : ''}">${nm}<br><b>${labelOf(binds[n])}</b>${left > 0 ? '<br>' + Math.ceil(left / 1000) + 's' : ''}</div>`;
-  }).join('');
-}
-setInterval(renderCds, 200);
 
+// ---------- Boutique ----------
 function renderBuy() {
-  $('buyCredits').textContent = 'Crédits : ¤ ' + credits;
-  const items = [['rifle', WEAPONS.rifle], ['sniper', WEAPONS.sniper]].filter((x) => x[1]);
-  let html = items.map(([k, w]) => `<div class="item"><b>${w.name}</b><br>Dégâts ${w.dmg}<br>Chargeur ${w.mag}<br>¤ ${w.cost}<br><button data-buy="${k}" ${credits < w.cost || weapon === k ? 'disabled' : ''}>${weapon === k ? 'Équipé' : 'Acheter'}</button></div>`).join('');
-  html += `<div class="item"><b>Bouclier</b><br>+50 de protection<br>cette manche<br>¤ 1000<br><button data-buy="shield" ${credits < 1000 || shieldBought ? 'disabled' : ''}>${shieldBought ? 'Acheté' : 'Acheter'}</button></div>`;
-  $('buyItems').innerHTML = html;
-  $('buyItems').querySelectorAll('button').forEach((b) => { b.onclick = () => send({ type: 'buy', item: b.dataset.buy }); });
-}
-function renderBoard() {
-  const all = [{ id: myId, name: $('nameIn').value || 'Moi', team: myTeam, kills: myStats.kills, deaths: myStats.deaths },
-    ...[...others.entries()].map(([id, o]) => ({ id, name: o.name, team: o.team, kills: o.kills, deaths: o.deaths }))];
-  all.sort((a, b) => b.kills - a.kills);
-  $('boardT').innerHTML = '<tr><th>Joueur</th><th>Équipe</th><th>K</th><th>D</th></tr>' +
-    all.map((p) => `<tr class="c${p.team}"><td>${p.name}${p.id === myId ? ' (toi)' : ''}</td><td>${p.team === 0 ? 'BLEU' : 'ROSE'}</td><td>${p.kills}</td><td>${p.deaths}</td></tr>`).join('');
-}
-
-// ================= Réseau =================
-ws.onopen = () => {
-  connected = true;
-  $('connState').textContent = 'Connecté. Clique pour jouer !';
-  $('connState').style.color = '#6f6';
-  const n = localStorage.getItem('nb_name');
-  if (n) { $('nameIn').value = n; send({ type: 'name', name: n }); }
-};
-ws.onclose = () => { connected = false; $('connState').textContent = 'Connexion perdue. Recharge la page (le serveur tourne-t-il ?)'; $('connState').style.color = '#f66'; };
-ws.onerror = () => { $('connState').textContent = 'Impossible de joindre le serveur. Lance "node server.js" puis ouvre http://localhost:3000'; $('connState').style.color = '#f66'; };
-
-ws.onmessage = (e) => {
-  let m; try { m = JSON.parse(e.data); } catch { return; }
-  if (m.type === 'init') {
-    myId = m.id; myTeam = m.team; WEAPONS = m.weapons || {}; ABILITY_CD = m.abilityCd || {}; winScore = m.winScore || 7;
-    phase = m.phase || 'lobby'; timer = m.timer || 0; round = m.round || 0; score = m.score || [0, 0];
-    if (!inited) {
-      inited = true;
-      const oh = m.obsH || 3.5;
-      for (const [x, z, w, d] of (m.obstacles || [])) {
-        const box = new THREE.Mesh(new THREE.BoxGeometry(w, oh, d), new THREE.MeshStandardMaterial({ color: 0x1c1f4d, emissive: 0x2a0a66, emissiveIntensity: 0.7 }));
-        box.position.set(x, oh / 2, z); scene.add(box);
-        const edges = new THREE.LineSegments(new THREE.EdgesGeometry(box.geometry), new THREE.LineBasicMaterial({ color: 0xff00ff }));
-        edges.position.copy(box.position); scene.add(edges);
-        obstacles.push([x, z, w, d]);
-      }
-    }
-  } else if (m.type === 'full') {
-    myId = m.you; credits = m.credits; weapon = m.weapon; ammo = m.ammo; mag = m.mag; shieldBought = false;
-    for (const o of others.values()) scene.remove(o.mesh);
-    others.clear();
-    for (const p of m.players) {
-      if (p.id === myId) {
-        myTeam = p.team; hp = p.hp; shield = p.shield; alive = p.alive; myStats.kills = p.kills; myStats.deaths = p.deaths;
-        camera.position.set(p.x, p.y, p.z);
-        yaw = p.team === 0 ? -Math.PI / 2 : Math.PI / 2; pitch = 0;
-      } else {
-        const mesh = makeBody(p.team); mesh.position.set(p.x, p.y - 0.6, p.z); mesh.visible = p.alive;
-        others.set(p.id, { mesh, team: p.team, name: p.name, alive: p.alive, kills: p.kills, deaths: p.deaths });
-      }
-    }
-  } else if (m.type === 'join') {
-    const p = m.player;
-    others.set(p.id, { mesh: makeBody(p.team), team: p.team, name: p.name, alive: true, kills: 0, deaths: 0 });
-    log(p.name + ' a rejoint');
-  } else if (m.type === 'rename') {
-    const o = others.get(m.id); if (o) o.name = m.name;
-  } else if (m.type === 'leave') {
-    const o = others.get(m.id);
-    if (o) { scene.remove(o.mesh); others.delete(m.id); }
-  } else if (m.type === 'phase') {
-    phase = m.phase; timer = m.timer; round = m.round; score = m.score || [0, 0];
-    if (phase === 'buy') { banner('MANCHE ' + round + ' : ACHÈTE ! (' + labelOf(binds.buy) + ')'); shieldBought = false; }
-    if (phase === 'live') { banner('GO !', 1200); closeBuy(); }
-  } else if (m.type === 'tick') {
-    timer = m.timer;
-  } else if (m.type === 'roundEnd') {
-    score = m.score || score;
-    const mine = m.winner === myTeam;
-    banner(m.winner === null ? 'ÉGALITÉ : ' + m.reason : (mine ? 'MANCHE GAGNÉE' : 'MANCHE PERDUE') + ' : ' + m.reason, 4000);
-    if (m.over) banner(mine ? 'VICTOIRE !' : 'DÉFAITE', 9000);
-  } else if (m.type === 'state') {
-    for (const p of (m.players || [])) {
-      if (p.id === myId) continue;
-      const o = others.get(p.id);
-      if (o) { o.mesh.position.set(p.x, p.y - 0.6, p.z); o.mesh.rotation.y = p.ry; o.mesh.visible = p.alive; o.alive = p.alive; }
-    }
-  } else if (m.type === 'shot') {
-    const a = new THREE.Vector3(m.o.x, m.o.y - 0.15, m.o.z);
-    const b = a.clone().add(new THREE.Vector3(m.d.x, m.d.y, m.d.z).multiplyScalar(m.len));
-    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), new THREE.LineBasicMaterial({ color: m.id === myId ? 0x00ffff : 0xffee66 }));
-    scene.add(line);
-    setTimeout(() => scene.remove(line), 70);
-  } else if (m.type === 'hit') {
-    hp = m.hp; shield = m.shield;
-    $('flash').style.background = '#f00'; $('flash').style.opacity = 0.35;
-    setTimeout(() => { $('flash').style.opacity = 0; $('flash').style.background = '#fff'; }, 120);
-  } else if (m.type === 'hitmark') {
-    crossFlash(m.head ? 'head' : 'hit');
-  } else if (m.type === 'kill') {
-    const k = m.killer === myId ? 'Toi' : m.killerName, v = m.victim === myId ? 'toi' : m.victimName;
-    log(`${k} ➜ ${v}${m.head ? ' (tête)' : ''}`, m.killer === myId ? '#0ff' : (m.victim === myId ? '#f66' : null));
-    if (m.victim === myId) { alive = false; hp = 0; myStats.deaths++; }
-    if (m.killer === myId) myStats.kills++;
-    const o = others.get(m.victim); if (o) { o.deaths++; o.alive = false; o.mesh.visible = false; }
-    const ko = others.get(m.killer); if (ko) ko.kills++;
-  } else if (m.type === 'ammo') {
-    ammo = m.ammo; mag = m.mag;
-  } else if (m.type === 'reloading') {
-    reloadingUntil = Date.now() + m.ms;
-  } else if (m.type === 'bought') {
-    credits = m.credits; weapon = m.weapon; ammo = m.ammo; mag = m.mag; shieldBought = !!m.shield;
-    renderBuy();
-  } else if (m.type === 'teleport') {
-    camera.position.x = m.x; camera.position.z = m.z;
-  } else if (m.type === 'cd') {
-    cdUntil[m.name] = Date.now() + m.ms;
-  } else if (m.type === 'walls') {
-    const ids = new Set((m.walls || []).map((w) => w.id));
-    for (const [id, mesh] of wallMeshes) if (!ids.has(id)) { scene.remove(mesh); wallMeshes.delete(id); }
-    for (const w of (m.walls || [])) {
-      if (wallMeshes.has(w.id)) continue;
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w.hw * 2, 3, w.hd * 2), new THREE.MeshBasicMaterial({ color: 0x00ffff, transparent: true, opacity: 0.45 }));
-      mesh.position.set(w.x, 1.5, w.z); scene.add(mesh); wallMeshes.set(w.id, mesh);
-    }
-  } else if (m.type === 'flashFx') {
-    const s = new THREE.Mesh(new THREE.SphereGeometry(0.4, 12, 12), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-    s.position.set(m.x, 1.5, m.z); scene.add(s);
-    setTimeout(() => scene.remove(s), 900);
-  } else if (m.type === 'flashed') {
-    flashedUntil = Date.now() + m.ms;
+  const shop = $('shop');
+  shop.innerHTML = '';
+  const items = [
+    ['rifle', `Fusil d'assaut (${weapons.rifle ? weapons.rifle.cost : 2900})`],
+    ['sniper', `Sniper (${weapons.sniper ? weapons.sniper.cost : 4700})`],
+    ['shield', 'Bouclier (1000)'],
+  ];
+  for (const [id, label] of items) {
+    const b = document.createElement('div');
+    b.className = 'card';
+    b.textContent = label;
+    b.onclick = () => send({ type: 'buy', item: id });
+    shop.appendChild(b);
   }
-};
-
-// ================= Panneaux =================
-function anyPanelOpen() { return ['buy', 'board', 'keys', 'menu'].some((id) => $(id).classList.contains('show')); }
-function closeBuy() { $('buy').classList.remove('show'); }
-function openBuy() { renderBuy(); $('buy').classList.add('show'); if (document.pointerLockElement) document.exitPointerLock(); }
-
-function startGame() {
-  const n = $('nameIn').value.trim();
-  if (n) { localStorage.setItem('nb_name', n); send({ type: 'name', name: n }); }
-  $('menu').classList.remove('show');
-  try { const p = renderer.domElement.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
 }
-$('playBtn').addEventListener('click', startGame);
-$('menu').addEventListener('click', (e) => { if (e.target.id !== 'nameIn') startGame(); });
-$('nameIn').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') startGame(); });
 
-document.addEventListener('pointerlockchange', () => {
-  locked = document.pointerLockElement === renderer.domElement;
-  if (!locked && !anyPanelOpen()) { $('keys').classList.add('show'); renderKeys(); }
-});
-renderer.domElement.addEventListener('click', () => {
-  if (!locked && !anyPanelOpen()) { try { renderer.domElement.requestPointerLock(); } catch (e) {} }
-});
-
-// ================= Menu des touches =================
-let rebinding = null;
-function renderKeys() {
-  $('keyRows').innerHTML = ACTIONS.map(([k, nm]) => `<div class="row"><span>${nm}</span><button data-act="${k}">${rebinding === k ? '...' : labelOf(binds[k])}</button></div>`).join('');
-  $('keyRows').querySelectorAll('button').forEach((b) => { b.onclick = () => { rebinding = b.dataset.act; $('keyMsg').textContent = 'Appuie sur la nouvelle touche...'; renderKeys(); }; });
-}
-document.querySelectorAll('[data-preset]').forEach((b) => {
-  b.onclick = () => { layout = b.dataset.preset; binds = { ...PRESETS[layout] }; saveBinds(); $('keyMsg').textContent = 'Préréglage ' + layout.toUpperCase() + ' appliqué'; renderKeys(); };
-});
-$('keysClose').onclick = () => {
-  $('keys').classList.remove('show'); rebinding = null;
-  try { renderer.domElement.requestPointerLock(); } catch (e) {}
+// ---------- Entrée ----------
+$('play').onclick = () => {
+  const name = $('name').value.trim();
+  $('menu').classList.add('hidden');
+  if (!ws) connect();
+  if (name) setTimeout(() => send({ type: 'name', name }), 300);
+  document.body.requestPointerLock();
 };
+$('again').onclick = () => { $('end').classList.add('hidden'); };
 
-// ================= Entrées =================
-addEventListener('keydown', (e) => {
-  if (rebinding) {
-    e.preventDefault();
-    if (e.code !== 'Escape') { binds[rebinding] = e.code; saveBinds(); }
-    rebinding = null; $('keyMsg').textContent = ''; renderKeys(); return;
-  }
-  if (e.target && e.target.id === 'nameIn') return;
-  keys[e.code] = true;
-  if (e.code === binds.board) { e.preventDefault(); renderBoard(); $('board').classList.add('show'); }
-  if (!locked || !alive && phase === 'live') {
-    if (e.code === binds.buy && !$('menu').classList.contains('show') && (phase === 'buy' || phase === 'lobby')) { $('buy').classList.contains('show') ? closeBuy() : openBuy(); }
-    return;
-  }
-  if (e.code === binds.buy) { if (phase === 'buy' || phase === 'lobby') openBuy(); }
-  if (e.code === binds.reload) send({ type: 'reload' });
-  const dirv = () => { const d = new THREE.Vector3(); camera.getWorldDirection(d); return { x: d.x, y: d.y, z: d.z }; };
-  if (e.code === binds.dash) send({ type: 'ability', name: 'dash', dir: dirv() });
-  if (e.code === binds.wall) send({ type: 'ability', name: 'wall', dir: dirv() });
-  if (e.code === binds.flash) send({ type: 'ability', name: 'flash', dir: dirv() });
-});
-addEventListener('keyup', (e) => {
-  keys[e.code] = false;
-  if (e.code === binds.board) $('board').classList.remove('show');
-});
-addEventListener('mousemove', (e) => {
+document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === document.body || document.pointerLockElement === $('c'); });
+document.addEventListener('mousemove', e => {
   if (!locked) return;
-  yaw -= e.movementX * 0.0022;
-  pitch -= e.movementY * 0.0022;
-  pitch = Math.max(-1.5, Math.min(1.5, pitch));
+  yaw -= e.movementX * 0.002;
+  pitch = Math.max(-1.4, Math.min(1.4, pitch - e.movementY * 0.002));
 });
-let mouseDown = false;
-addEventListener('mousedown', (e) => { if (e.button === 0) mouseDown = true; });
-addEventListener('mouseup', (e) => { if (e.button === 0) mouseDown = false; });
-addEventListener('contextmenu', (e) => e.preventDefault());
+document.addEventListener('mousedown', () => { if (locked && phase === 'live') shoot(); });
 
-// ================= Collisions client =================
-function blocked(x, z) {
-  const r = 0.4;
-  if (Math.abs(x) > 29 || Math.abs(z) > 29) return true;
-  for (const [ox, oz, w, d] of obstacles) if (Math.abs(x - ox) < w / 2 + r && Math.abs(z - oz) < d / 2 + r) return true;
-  for (const mesh of wallMeshes.values()) {
-    const hw = mesh.geometry.parameters.width / 2, hd = mesh.geometry.parameters.depth / 2;
-    if (Math.abs(x - mesh.position.x) < hw + r && Math.abs(z - mesh.position.z) < hd + r) return true;
-  }
-  return false;
+document.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === KEYS.buy) { if (phase === 'buy') renderBuy(); $('buy').classList.toggle('hidden'); }
+  if (e.code === KEYS.reload) send({ type: 'reload' });
+  if (e.code === KEYS.dash) useAbility('dash');
+  if (e.code === KEYS.wall) useAbility('wall');
+  if (e.code === KEYS.flash) useAbility('flash');
+});
+document.addEventListener('keyup', e => keys[e.code] = false);
+
+function useAbility(name) {
+  if (phase !== 'live') return;
+  const dir = { x: -Math.sin(yaw), y: 0, z: -Math.cos(yaw) };
+  send({ type: 'ability', name, dir });
 }
 
-// ================= Boucle =================
-let last = performance.now(), lastMove = 0;
-function loop(t) {
+function shoot() {
+  const d = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ'));
+  send({ type: 'shoot', dir: { x: d.x, y: d.y, z: d.z } });
+}
+
+// ---------- Boucle ----------
+const clock = new THREE.Clock();
+let camX = 0, camZ = 0;
+function loop() {
   requestAnimationFrame(loop);
-  const dt = Math.min(0.05, (t - last) / 1000); last = t;
-
-  if (locked && alive && inited && (phase === 'live' || phase === 'lobby')) {
-    const speed = (keys[binds.sprint] ? 9 : 6) * dt;
-    let fx = 0, fz = 0;
-    if (keys[binds.forward]) fz -= 1;
-    if (keys[binds.back]) fz += 1;
-    if (keys[binds.left]) fx -= 1;
-    if (keys[binds.right]) fx += 1;
-    const l = Math.hypot(fx, fz) || 1;
-    fx /= l; fz /= l;
-    const s = Math.sin(yaw), c = Math.cos(yaw);
-    const dx = (fx * c + fz * s) * speed, dz = (-fx * s + fz * c) * speed;
-    const p = camera.position;
-    if (!blocked(p.x + dx, p.z)) p.x += dx;
-    if (!blocked(p.x, p.z + dz)) p.z += dz;
-    p.y = 1.6;
-
-    if (mouseDown && phase === 'live' && Date.now() > reloadingUntil && ammo > 0) {
-      const w = WEAPONS[weapon];
-      if (!window._lastShot || performance.now() - window._lastShot >= (w ? w.rate : 300)) {
-        window._lastShot = performance.now();
-        const d = new THREE.Vector3(); camera.getWorldDirection(d);
-        send({ type: 'shoot', dir: { x: d.x, y: d.y, z: d.z } });
-      }
-    }
-    if (t - lastMove > 50) { lastMove = t; send({ type: 'move', x: p.x, z: p.z, ry: yaw }); }
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (locked && phase !== 'buy' && phase !== 'end' && !dead) {
+    let mx = 0, mz = 0;
+    if (keys[KEYS.fwd]) mz -= 1;
+    if (keys[KEYS.back]) mz += 1;
+    if (keys[KEYS.left]) mx -= 1;
+    if (keys[KEYS.right]) mx += 1;
+    const speed = 6;
+    const sin = Math.sin(yaw), cos = Math.cos(yaw);
+    camX += (mx * cos + mz * sin) * speed * dt;
+    camZ += (-mx * sin + mz * cos) * speed * dt;
+    camX = Math.max(-29, Math.min(29, camX));
+    camZ = Math.max(-29, Math.min(29, camZ));
   }
-
-  camera.rotation.y = yaw;
-  camera.rotation.x = pitch;
-  $('flash').style.opacity = Date.now() < flashedUntil ? Math.min(1, (flashedUntil - Date.now()) / 800) : ($('flash').style.background === 'rgb(255, 0, 0)' ? $('flash').style.opacity : 0);
+  camera.position.set(camX, 1.6, camZ);
+  camera.rotation.set(pitch, yaw, 0, 'YXZ');
+  if (Date.now() - lastSend > 50 && ws && ws.readyState === 1) {
+    lastSend = Date.now();
+    const d = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(0, yaw, 0, 'YXZ'));
+    send({ type: 'move', x: camX, z: camZ, ry: yaw });
+  }
   renderHud();
   renderer.render(scene, camera);
 }
-requestAnimationFrame(loop);
-renderKeys();
+loop();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
 </script>
 </body>
 </html>

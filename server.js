@@ -3,8 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const { WebSocketServer } = require('ws');
 
-const proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
-const ws = new WebSocket(proto + location.host);
+const PORT = process.env.PORT || 3000;
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 
 const server = http.createServer((req, res) => {
@@ -44,10 +43,10 @@ const wss = new WebSocketServer({ server });
 const players = new Map();
 let nextId = 1;
 let nextWallId = 1;
-let walls = []; // murs d'énergie temporaires
+let walls = [];
 
 const game = {
-  phase: 'lobby', // lobby | buy | live | end
+  phase: 'lobby',
   timer: 0,
   score: [0, 0],
   round: 0,
@@ -77,7 +76,6 @@ function teamCounts() {
   return c;
 }
 
-// ---------- Collisions ----------
 function insideObstacle(x, z, r) {
   for (const [ox, oz, w, d] of OBSTACLES) {
     if (Math.abs(x - ox) < w / 2 + r && Math.abs(z - oz) < d / 2 + r) return true;
@@ -85,7 +83,6 @@ function insideObstacle(x, z, r) {
   return false;
 }
 
-// Rayon contre une boite (slab method) : renvoie la distance ou null
 function rayBox(o, d, minx, maxx, miny, maxy, minz, maxz) {
   let tmin = 0, tmax = 1e9;
   const O = [o.x, o.y, o.z], D = [d.x, d.y, d.z];
@@ -109,12 +106,10 @@ function wallDistance(o, d) {
     const t = rayBox(o, d, ox - w / 2, ox + w / 2, 0, OBS_H, oz - dd / 2, oz + dd / 2);
     if (t !== null && t < best) best = t;
   }
-  // murs de l'arène
   for (const b of [[-30, -29.9, -30, 30], [29.9, 30, -30, 30], [-30, 30, -30, -29.9], [-30, 30, 29.9, 30]]) {
     const t = rayBox(o, d, b[0], b[1], 0, 6, b[2], b[3]);
     if (t !== null && t < best) best = t;
   }
-  // murs d'énergie
   for (const w of walls) {
     const t = rayBox(o, d, w.x - w.hw, w.x + w.hw, 0, 3, w.z - w.hd, w.z + w.hd);
     if (t !== null && t < best) best = t;
@@ -122,7 +117,6 @@ function wallDistance(o, d) {
   return best;
 }
 
-// ---------- Cycle de manches ----------
 function resetPlayerForRound(p, i) {
   const sp = spawnPoint(p.team, i);
   Object.assign(p, sp, { hp: 100, alive: true, shield: p.shieldBought ? 50 : 0 });
@@ -194,7 +188,6 @@ function canStart() {
   return c[0] >= 1 && c[1] >= 1;
 }
 
-// Boucle de jeu : 1 tick par seconde pour les phases
 setInterval(() => {
   if (game.phase === 'lobby') {
     if (canStart()) { resetMatch(); startBuy(); }
@@ -217,7 +210,6 @@ setInterval(() => {
   broadcast({ type: 'tick', timer: game.timer });
 }, 1000);
 
-// Nettoyage des murs d'énergie expirés
 setInterval(() => {
   const now = Date.now();
   const before = walls.length;
@@ -225,7 +217,6 @@ setInterval(() => {
   if (walls.length !== before) broadcast({ type: 'walls', walls: walls.map(w => ({ id: w.id, x: w.x, z: w.z, hw: w.hw, hd: w.hd })) });
 }, 250);
 
-// ---------- Connexions ----------
 wss.on('connection', (ws) => {
   const id = nextId++;
   const c = teamCounts();
@@ -253,10 +244,9 @@ wss.on('connection', (ws) => {
     }
 
     if (m.type === 'move' && player.alive && game.phase !== 'end') {
-      if (game.phase === 'buy') return; // figés pendant l'achat
+      if (game.phase === 'buy') return;
       let nx = Math.max(-LIM, Math.min(LIM, +m.x || 0));
       let nz = Math.max(-LIM, Math.min(LIM, +m.z || 0));
-      // anti-téléportation : max ~ 14 unités par seconde (le dash est géré à part)
       const dist = Math.hypot(nx - player.x, nz - player.z);
       if (dist > 3 && now > (player.dashUntil || 0)) { nx = player.x; nz = player.z; }
       if (!insideObstacle(nx, nz, 0.4)) { player.x = nx; player.z = nz; }
@@ -284,7 +274,7 @@ wss.on('connection', (ws) => {
 
     if (m.type === 'shoot' && player.alive && game.phase === 'live') {
       const w = WEAPONS[player.weapon];
-      if (now - player.lastShot < w.rate || now < player.reloadingUntil || now < player.flashedUntil - 2000 && false) return;
+      if (now - player.lastShot < w.rate || now < player.reloadingUntil) return;
       if (player.ammo <= 0) return;
       player.lastShot = now;
       player.ammo--;
@@ -299,7 +289,6 @@ wss.on('connection', (ws) => {
       let best = null, bestT = Math.min(100, wallT), head = false;
       for (const t of players.values()) {
         if (t.id === id || !t.alive || t.team === player.team) continue;
-        // corps (capsule approchée par 2 sphères : corps et tête)
         for (const part of [{ y: t.y - 0.9, r: 0.55, h: false }, { y: t.y - 0.1, r: 0.3, h: true }]) {
           const cx = t.x - o.x, cy = part.y - o.y, cz = t.z - o.z;
           const proj = cx * d.x + cy * d.y + cz * d.z;
@@ -342,7 +331,7 @@ wss.on('connection', (ws) => {
         send(player, { type: 'teleport', x: nx, z: nz });
       } else if (a === 'wall') {
         const wx = player.x + h.x * 3, wz = player.z + h.z * 3;
-        const horizontal = Math.abs(h.x) < Math.abs(h.z); // mur perpendiculaire à la direction
+        const horizontal = Math.abs(h.x) < Math.abs(h.z);
         const wall = { id: nextWallId++, x: wx, z: wz, hw: horizontal ? 2.5 : 0.25, hd: horizontal ? 0.25 : 2.5, until: now + 6000 };
         walls.push(wall);
         broadcast({ type: 'walls', walls: walls.map(w => ({ id: w.id, x: w.x, z: w.z, hw: w.hw, hd: w.hd })) });
